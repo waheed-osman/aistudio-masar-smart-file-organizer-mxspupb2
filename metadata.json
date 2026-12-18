@@ -1,0 +1,6 @@
+{
+  "name": "Masar Smart File Organizer",
+  "description": "High-performance Arabic/English RTL Windows desktop & browser workbench for multi-drive file discovery, SHA-256 duplicate detection, Laplacian blurry image inspection, dry-run simulation, and approval-gated organization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,51 @@
+name: Build Masar Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Locate Android project root
+        id: locate
+        run: |
+          if [ -f "android-app/settings.gradle.kts" ]; then
+            echo "workdir=android-app" >> "$GITHUB_OUTPUT"
+          else
+            echo "workdir=." >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Run Android unit tests
+        working-directory: ${{ steps.locate.outputs.workdir }}
+        run: gradle testDebugUnitTest --no-daemon
+
+      - name: Build Android APK
+        working-directory: ${{ steps.locate.outputs.workdir }}
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          retention-days: 1
+          name: MasarFileOrganizer-Android-APK
+          path: ${{ steps.locate.outputs.workdir }}/app/build/outputs/apk/debug/app-debug.apk

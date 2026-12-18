@@ -1,0 +1,44 @@
+name: Build Web App APK (factory)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build web app
+        run: |
+          if [ -f package-lock.json ]; then npm ci --legacy-peer-deps || npm install --legacy-peer-deps; else npm install --legacy-peer-deps; fi
+          npm run build
+      - name: Wrap with Capacitor (Android)
+        run: |
+          WEB=dist
+          [ -d "$WEB" ] || WEB=build
+          [ -d "$WEB" ] || WEB=out
+          echo "web dir: $WEB"
+          rm -f capacitor.config.ts capacitor.config.js capacitor.config.json
+          cat > capacitor.config.json <<EOF
+          {"appId":"com.factory.masarsmartfileorgani","appName":"Masar Smart File Organizer","webDir":"$WEB"}
+          EOF
+          npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 --legacy-peer-deps
+          npx cap add android
+          npx cap sync android
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-app-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 1
